@@ -18,10 +18,12 @@ package cn.nm.lms.carpetlmsaddition.mixin.furnace;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.gen.Invoker;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -30,6 +32,11 @@ import cn.nm.lms.carpetlmsaddition.rule.recipe.smelting.ShulkerBoxFurnaceService
 
 @Mixin(AbstractFurnaceBlockEntity.class)
 public abstract class ShulkerBoxFurnaceMixin {
+    //#if MC>=260300
+    @Invoker("getBurnDuration")
+    public abstract int invokeGetBurnDuration$lms(ServerLevel level, ItemStack stack);
+    //#endif
+
     @Inject(method = "serverTick", at = @At("HEAD"), cancellable = true)
     //#if MC>=12102
     private static void shulkerBoxFurnace$lms(ServerLevel level, BlockPos pos, BlockState state,

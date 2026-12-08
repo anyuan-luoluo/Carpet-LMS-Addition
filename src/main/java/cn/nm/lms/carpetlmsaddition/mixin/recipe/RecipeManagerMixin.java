@@ -17,20 +17,23 @@
 package cn.nm.lms.carpetlmsaddition.mixin.recipe;
 
 // spotless:off
-import net.minecraft.server.packs.resources.ResourceManager;
-import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.item.crafting.RecipeManager;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
 
 import cn.nm.lms.carpetlmsaddition.rule.recipe.runtime.RecipeRuleHelper;
 
-//#if MC>=12102
+//#if MC>=260300
+import net.minecraft.core.HolderLookup;
 import net.minecraft.world.item.crafting.RecipeMap;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import org.spongepowered.asm.mixin.injection.Redirect;
 //#else
+//$$ import net.minecraft.server.packs.resources.ResourceManager;
+//$$ import net.minecraft.util.profiling.ProfilerFiller;
+//$$ import net.minecraft.world.item.crafting.RecipeMap;
+//$$ import org.spongepowered.asm.mixin.injection.Inject;
+//$$ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 //$$ import java.util.Map;
 //$$ import com.google.gson.JsonElement;
 //$$ import net.minecraft.resources.ResourceLocation;
@@ -40,17 +43,29 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(RecipeManager.class)
 public abstract class RecipeManagerMixin {
-    //#if MC>=12102
-    @Inject(method = "prepare", at = @At("RETURN"), cancellable = true)
-    private void injectLmsRecipes$lms(ResourceManager resourceManager, ProfilerFiller profiler,
-        CallbackInfoReturnable<RecipeMap> cir) {
-        RecipeMap original = cir.getReturnValue();
-        //#if MC>=260300
-        cir.setReturnValue(RecipeRuleHelper.mergeWithManagedRecipes(original));
-        //#else
-        //$$ cir.setReturnValue(RecipeMap.create(RecipeRuleHelper.mergeWithManagedRecipes(original.values())));
-        //#endif
+    //#if MC>=260300
+    // 26.3 removed prepare/apply (RecipeManager is no longer a
+    // SimplePreparableReloadListener). Recipes are built from the registry via
+    // RecipeMap.create(HolderLookup) inside the constructor, so merge our
+    // managed recipes right at that call.
+    @Redirect(
+        method = "<init>",
+        at = @At(
+            value = "INVOKE",
+            target = "Lnet/minecraft/world/item/crafting/RecipeMap;create(Lnet/minecraft/core/HolderLookup;)Lnet/minecraft/world/item/crafting/RecipeMap;"
+        )
+    )
+    private RecipeMap redirectRecipeMapCreate$lms(HolderLookup holderLookup) {
+        return RecipeRuleHelper.mergeWithManagedRecipes(RecipeMap.create(holderLookup));
     }
+    //#else
+    //#if MC>=12102
+    //$$ @Inject(method = "prepare", at = @At("RETURN"), cancellable = true)
+    //$$ private void injectLmsRecipes$lms(ResourceManager resourceManager, ProfilerFiller profiler,
+    //$$     CallbackInfoReturnable<RecipeMap> cir) {
+    //$$     RecipeMap original = cir.getReturnValue();
+    //$$     cir.setReturnValue(RecipeMap.create(RecipeRuleHelper.mergeWithManagedRecipes(original.values())));
+    //$$ }
     //#else
     //$$ @Inject(method = "apply", at = @At("RETURN"))
     //$$ private void injectLmsRecipes$lms(Map<ResourceLocation, JsonElement> object, ResourceManager
@@ -58,5 +73,6 @@ public abstract class RecipeManagerMixin {
     //$$     RecipeManager manager = (RecipeManager) (Object) this;
     //$$     manager.replaceRecipes(RecipeRuleHelper.mergeWithManagedRecipes(manager.getRecipes()));
     //$$ }
+    //#endif
     //#endif
 }

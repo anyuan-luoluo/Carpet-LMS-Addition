@@ -73,8 +73,11 @@ public final class ShulkerBoxFurnaceService {
         boolean canProcess = result != null && canBurn(entity.items, entity.getMaxStackSize(), result);
 
         if (!isLit && !fuel.isEmpty() && canProcess) {
-            //#if MC>=12102
-            int burnDuration = entity.getBurnDuration(level.fuelValues(), fuel);
+            //#if MC>=260300
+            int burnDuration = ((cn.nm.lms.carpetlmsaddition.mixin.furnace.ShulkerBoxFurnaceMixin) (Object) entity)
+                .invokeGetBurnDuration$lms(level, fuel);
+            //#elseif MC>=12102
+            //$$ int burnDuration = entity.getBurnDuration(level.fuelValues(), fuel);
             //#else
             //$$ int burnDuration = AbstractFurnaceBlockEntity.getFuel().getOrDefault(fuel.getItem(), 0);
             //#endif
